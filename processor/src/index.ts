@@ -20,22 +20,29 @@ while(1){
         take:10
     })
 
-    producer.send({
-        topic:TOPIC_NAME,
-        messages:pendingRows.map(r=>{
-            return {
-                value:r.zapRunId
+    if (pendingRows.length > 0) {
+        console.log(`[Processor] Found ${pendingRows.length} pending Outbox events.`);
+
+        producer.send({
+            topic:TOPIC_NAME,
+            messages:pendingRows.map(r=>{
+                return {
+                    value:r.zapRunId
+                }
+            })
+        })
+
+        console.log(`[Processor] Sent ${pendingRows.length} events to Kafka topic: ${TOPIC_NAME}`);
+
+        await client.zapRunOutbox.deleteMany({
+            where:{
+                id:{
+                    in:pendingRows.map(r=>r.id)
+                }
             }
         })
-    })
-
-    await client.zapRunOutbox.deleteMany({
-        where:{
-            id:{
-                in:pendingRows.map(r=>r.id)
-            }
-        }
-    })
+        console.log(`[Processor] Deleted ${pendingRows.length} events from Outbox.`);
+    }
     await new Promise(r=>setTimeout(r,3000))
 }
 

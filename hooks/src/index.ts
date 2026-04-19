@@ -13,6 +13,8 @@ app.post("/hooks/catch/:userId/:zapId",async(req,res)=>{
     const zapId=req.params.zapId;
     const body=req.body
 
+    console.log(`[Hooks] Received webhook for userId: ${userId}, zapId: ${zapId}`);
+    
     //store in db a new trigger
     await client.$transaction(async tx=>{
         const run=await tx.zapRun.create({
@@ -21,11 +23,13 @@ app.post("/hooks/catch/:userId/:zapId",async(req,res)=>{
                 metadata:body
             }
         });
+        console.log(`[Hooks] Created ZapRun with ID: ${run.id}`);
         await tx.zapRunOutbox.create({
             data:{
                 zapRunId:run.id
             }
-        })
+        });
+        console.log(`[Hooks] Pushed ZapRun ${run.id} to Outbox`);
     })
     res.json({
         message:"Message received"

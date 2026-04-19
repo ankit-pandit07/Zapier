@@ -13,6 +13,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum ZapRunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
 
 model User {
   id       Int    @id @default(autoincrement())
@@ -54,12 +60,14 @@ model Action {
 model AvailableAction {
   id      String   @id @default(uuid())
   name    String
+  image   String
   actions Action[]
 }
 
 model AvailableTrigger {
   id       String    @id @default(uuid())
   name     String
+  image    String
   triggers Trigger[]
 }
 
@@ -67,8 +75,25 @@ model ZapRun {
   id           String        @id @default(uuid())
   zapId        String
   metadata     Json
+  status       ZapRunStatus  @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   zap          Zap           @relation(fields: [zapId], references: [id])
   zapRunOutbox ZapRunOutbox?
+  actionRuns   ActionRun[]
+}
+
+model ActionRun {
+  id           String       @id @default(uuid())
+  zapRunId     String
+  actionId     String
+  status       ZapRunStatus @default(PENDING)
+  error        String?
+  logs         Json         @default("[]")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  zapRun       ZapRun       @relation(fields: [zapRunId], references: [id])
+  action       Action       @relation(fields: [actionId], references: [id])
 }
 
 model ZapRunOutbox {

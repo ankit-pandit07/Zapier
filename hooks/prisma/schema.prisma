@@ -13,19 +13,29 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum ZapRunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
 model User {
   id       Int    @id @default(autoincrement())
   name     String
   email    String @unique
   password String
+  zaps     Zap[]
 }
 
 model Zap {
   id        String   @id @default(uuid())
   triggerId String
+  userId    Int
   trigger   Trigger?
   actions   Action[]
-  zapRun    ZapRun[]
+  zapRuns    ZapRun[]
+  user      User @relation(fields: [userId],references: [id])
 }
 
 model Trigger {
@@ -34,6 +44,7 @@ model Trigger {
   triggerId String
   type      AvailableTrigger @relation(fields: [triggerId], references: [id])
   zap       Zap              @relation(fields: [zapId], references: [id])
+    metadata    Json  @default("{}")
 }
 
 model Action {
@@ -43,17 +54,20 @@ model Action {
   actionId     String
   type         AvailableAction @relation(fields: [actionId], references: [id])
   sortingOrder Int             @default(0)
+  metadata    Json  @default("{}")
 }
 
 model AvailableAction {
   id      String   @id @default(uuid())
   name    String
+  image   String
   actions Action[]
 }
 
 model AvailableTrigger {
   id       String    @id @default(uuid())
   name     String
+  image    String
   triggers Trigger[]
 }
 
@@ -61,8 +75,25 @@ model ZapRun {
   id           String        @id @default(uuid())
   zapId        String
   metadata     Json
+  status       ZapRunStatus  @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   zap          Zap           @relation(fields: [zapId], references: [id])
   zapRunOutbox ZapRunOutbox?
+  actionRuns   ActionRun[]
+}
+
+model ActionRun {
+  id           String       @id @default(uuid())
+  zapRunId     String
+  actionId     String
+  status       ZapRunStatus @default(PENDING)
+  error        String?
+  logs         Json         @default("[]")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  zapRun       ZapRun       @relation(fields: [zapRunId], references: [id])
+  action       Action       @relation(fields: [actionId], references: [id])
 }
 
 model ZapRunOutbox {
